@@ -1,7 +1,7 @@
 import type { Job, JobFilters } from "../types";
 
 const API_URL = "https://recruiting-api.paulrblack.com/jobs/"
-const LOCAL_API_URL = "http://127.0.0.1:8000/jobs/"
+// const LOCAL_API_URL = "http://127.0.0.1:8000/jobs/"
 
 export async function getJobs(filters: JobFilters = {}): Promise<Job[]> {
     const params = new URLSearchParams();
@@ -22,7 +22,7 @@ export async function getJobs(filters: JobFilters = {}): Promise<Job[]> {
     }
 
     const queryString = params.toString();
-    const url = queryString ? `${LOCAL_API_URL}?${queryString}` : LOCAL_API_URL;
+    const url = queryString ? `${API_URL}?${queryString}` : API_URL;
 
     const response = await fetch(url);
     if (!response.ok) {
@@ -35,7 +35,7 @@ export async function getJobs(filters: JobFilters = {}): Promise<Job[]> {
 
 
 export async function getJob(jobId: string): Promise<Job> {
-    const response = await fetch(`${LOCAL_API_URL}${jobId}`);
+    const response = await fetch(`${API_URL}${jobId}`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch job");
@@ -48,7 +48,7 @@ export async function getJob(jobId: string): Promise<Job> {
 
 export async function deleteJob(jobId: string): Promise<void> {
 
-    const response = await fetch(`${LOCAL_API_URL}${jobId}`, {
+    const response = await fetch(`${API_URL}${jobId}`, {
         method: "DELETE",
     });
 

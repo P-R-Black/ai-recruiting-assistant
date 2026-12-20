@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-
 import { getJobs } from "./jobs";
 
 describe("getJobs", () => {
@@ -21,6 +20,7 @@ describe("getJobs", () => {
                 salary_min: 100000,
                 salary_max: 150000,
                 salary_currency: "USD",
+                salary_period: null,
                 description: "Frontend developer position",
                 job_url: "https://example.com/job",
                 source: "mail",
@@ -50,7 +50,7 @@ describe("getJobs", () => {
         expect(jobs).toEqual(mockJobs);
 
         expect(fetch).toHaveBeenCalledWith(
-            "http://127.0.0.1:8000/jobs/"
+            "https://recruiting-api.paulrblack.com/jobs/"
         )
     })
 
@@ -81,7 +81,7 @@ describe("getJobs", () => {
         });
 
         expect(fetch).toHaveBeenCalledWith(
-            "http://127.0.0.1:8000/jobs/?is_relevant=true"
+            "https://recruiting-api.paulrblack.com/jobs/?is_relevant=true"
         );
     });
 
@@ -100,7 +100,7 @@ describe("getJobs", () => {
         });
 
         expect(fetch).toHaveBeenCalledWith(
-            "http://127.0.0.1:8000/jobs/?is_relevant=false"
+            "https://recruiting-api.paulrblack.com/jobs/?is_relevant=false"
         );
     });
 
@@ -119,7 +119,7 @@ describe("getJobs", () => {
         });
 
         expect(fetch).toHaveBeenCalledWith(
-            "http://127.0.0.1:8000/jobs/?role_type=frontend"
+            "https://recruiting-api.paulrblack.com/jobs/?role_type=frontend"
         );
     });
 
@@ -138,7 +138,7 @@ describe("getJobs", () => {
         });
 
         expect(fetch).toHaveBeenCalledWith(
-            "http://127.0.0.1:8000/jobs/?recommended_resume=frontend"
+            "https://recruiting-api.paulrblack.com/jobs/?recommended_resume=frontend"
         );
     });
 
@@ -159,7 +159,7 @@ describe("getJobs", () => {
         });
 
         expect(fetch).toHaveBeenCalledWith(
-            "http://127.0.0.1:8000/jobs/?is_relevant=true&role_type=frontend&recommended_resume=frontend"
+            "https://recruiting-api.paulrblack.com/jobs/?is_relevant=true&role_type=frontend&recommended_resume=frontend"
         );
     });
 })
