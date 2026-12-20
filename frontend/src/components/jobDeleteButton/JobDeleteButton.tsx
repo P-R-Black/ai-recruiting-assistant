@@ -45,8 +45,8 @@ export function JobDeleteButton({ jobId }: JobDeleteButtonProps) {
                             id="delete-modal-description"
                             style={styles.modalDescription}
                         >
-                            Are you sure you want to delete this job? This
-                            action cannot be undone.
+                            Are you sure you want to delete this job? <br />This action cannot be undone.
+
                         </p>
 
                         {deleteJob.isError && (
@@ -112,8 +112,9 @@ const styles = {
     },
 
     modal: {
-        backgroundColor: "black",
+        backgroundColor: "var(--bg)",
         borderRadius: "10px",
+        color: "var(--primary-text)",
         padding: "1.5rem",
         width: "90%",
         maxWidth: "400px",
@@ -148,7 +149,7 @@ const styles = {
 
     cancelButton: {
         padding: ".5rem 1rem",
-        border: "1px solid white",
+        border: "1px solid var(--primary-text)",
         borderRadius: "5px",
         backgroundColor: "transparent",
         color: "var(--primary-text)",
