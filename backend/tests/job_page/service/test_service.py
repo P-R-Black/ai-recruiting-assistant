@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from app.mail.models import EmploymentType, WorkLocation
 from app.job_page.schema import (
     JobDescriptionResponse,
     JobPageProcessingResponse,
@@ -50,10 +51,22 @@ def retrieved_page():
         html=HTML,
     )
 
+@pytest.fixture
+def mock_extract_json_ld_job_details(monkeypatch):
+    mock = Mock()
+
+    monkeypatch.setattr(
+        "app.job_page.service.extract_json_ld_job_details",
+        mock,
+    )
+
+    return mock
+
 
 def test_process_job_page_success(
     mock_retrieve_job_page,
     mock_extract_job_description,
+    mock_extract_json_ld_job_details,
     retrieved_page,
 ):
     mock_retrieve_job_page.return_value = retrieved_page
@@ -61,6 +74,12 @@ def test_process_job_page_success(
     mock_extract_job_description.return_value = JobDescriptionResponse(
         description=DESCRIPTION,
         extraction_method="json_ld",
+    )
+
+    
+    mock_extract_json_ld_job_details.return_value = (
+        EmploymentType.FULL_TIME,
+        WorkLocation.REMOTE,
     )
 
     result = process_job_page(TEST_URL)
@@ -72,6 +91,8 @@ def test_process_job_page_success(
         status_code=200,
         description=DESCRIPTION,
         extraction_method="json_ld",
+        employment_type=EmploymentType.FULL_TIME,
+        work_location=WorkLocation.REMOTE,
     )
 
     mock_retrieve_job_page.assert_called_once_with(TEST_URL)
@@ -84,6 +105,7 @@ def test_process_job_page_success(
 def test_process_job_page_uses_html_extraction(
     mock_retrieve_job_page,
     mock_extract_job_description,
+    mock_extract_json_ld_job_details,
     retrieved_page,
 ):
     mock_retrieve_job_page.return_value = retrieved_page
@@ -91,6 +113,12 @@ def test_process_job_page_uses_html_extraction(
     mock_extract_job_description.return_value = JobDescriptionResponse(
         description=DESCRIPTION,
         extraction_method="html",
+    )
+
+
+    mock_extract_json_ld_job_details.return_value = (
+        EmploymentType.UNKNOWN,
+        WorkLocation.UNKNOWN,
     )
 
     result = process_job_page(TEST_URL)
@@ -102,12 +130,19 @@ def test_process_job_page_uses_html_extraction(
 def test_process_job_page_returns_empty_description(
     mock_retrieve_job_page,
     mock_extract_job_description,
+    mock_extract_json_ld_job_details,
     retrieved_page,
 ):
     mock_retrieve_job_page.return_value = retrieved_page
 
     mock_extract_job_description.return_value = JobDescriptionResponse()
 
+
+    mock_extract_json_ld_job_details.return_value = (
+        EmploymentType.UNKNOWN,
+        WorkLocation.UNKNOWN,
+    )
+    
     result = process_job_page(TEST_URL)
 
     assert result.description is None
@@ -118,6 +153,7 @@ def test_process_job_page_returns_empty_description(
 def test_process_job_page_propagates_url_validation_error(
     mock_retrieve_job_page,
     mock_extract_job_description,
+    mock_extract_json_ld_job_details
 ):
     mock_retrieve_job_page.side_effect = ValueError(
         "Only HTTP and HTTPS URLs are supported."
@@ -136,6 +172,7 @@ def test_process_job_page_propagates_url_validation_error(
 def test_process_job_page_propagates_http_error(
     mock_retrieve_job_page,
     mock_extract_job_description,
+    mock_extract_json_ld_job_details
 ):
     request = httpx.Request("GET", TEST_URL)
 

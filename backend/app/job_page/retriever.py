@@ -101,8 +101,6 @@ def retrieve_job_page(url: str) -> JobPageResponse:
                 response = client.get(current_url)
             finally:
                 time.sleep(REQUEST_DELAY_SECONDS)
-            print('DEBUG - Response status code:', response.status_code)
-            print("DEBUG - Retry-After:", response.headers.get("Retry-After"),)
             if response.is_redirect:
                 location = response.headers.get("location")
 

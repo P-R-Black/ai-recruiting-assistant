@@ -1,11 +1,8 @@
 
 from pydantic import BaseModel, Field
 
-# class JobPageResponse(BaseModel):
-#     requested_url: str
-#     final_url: str
-#     status_code: int
-#     html: str
+from app.mail.models import EmploymentType, WorkLocation
+
 
 class JobPageResponse(BaseModel):
     requested_url: str
@@ -16,6 +13,9 @@ class JobPageResponse(BaseModel):
     title: str | None = None
     company: str | None = None
     location: str | None = None
+
+    employment_type: EmploymentType = EmploymentType.UNKNOWN
+    work_location: WorkLocation = WorkLocation.UNKNOWN
 
     description: str | None = None
     responsibilities: list[str] = Field(default_factory=list)
@@ -45,6 +45,9 @@ class JobPageProcessingResponse(BaseModel):
     requested_url: str
     final_url: str
     status_code: int
+
+    employment_type: EmploymentType = EmploymentType.UNKNOWN
+    work_location: WorkLocation = WorkLocation.UNKNOWN
 
     description: str | None = None
     responsibilities: list[str] = Field(default_factory=list)

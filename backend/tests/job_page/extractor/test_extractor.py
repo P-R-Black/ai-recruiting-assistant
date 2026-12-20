@@ -1,5 +1,8 @@
 
 import pytest
+import json
+from bs4 import BeautifulSoup
+
 from app.job_page.extractor import extract_job_description
 
 import app.job_page.extractor as job_page_extractor
@@ -9,7 +12,8 @@ from app.job_page.schema import (
     JobPageResponse,
 )
 
-
+from app.job_page.extractor import extract_json_ld_job_details
+from app.mail.models import EmploymentType, WorkLocation
 
 def test_extract_job_description_from_json_ld():
     html = """
@@ -340,3 +344,80 @@ def test_extract_job_description_falls_back_when_glassdoor_extractor_finds_no_de
 
     assert result.description == "Generic JSON-LD description"
     assert result.extraction_method == "json_ld"
+
+
+@pytest.mark.parametrize(
+    "employment_type, expected",
+    [
+        ("FULL_TIME", EmploymentType.FULL_TIME),
+        ("PART_TIME", EmploymentType.PART_TIME),
+        ("CONTRACT", EmploymentType.CONTRACT),
+        ("TEMPORARY", EmploymentType.TEMPORARY),
+        ("INTERN", EmploymentType.INTERN),
+        ("INTERNSHIP", EmploymentType.INTERN),
+        ("FREELANCE", EmploymentType.FREELANCE),
+        (["FULL_TIME", "CONTRACT"], EmploymentType.FULL_TIME),
+        (None, EmploymentType.UNKNOWN),
+        ("UNRECOGNIZED", EmploymentType.UNKNOWN),
+    ],
+)
+def test_extract_json_ld_employment_type(
+    employment_type,
+    expected,
+):
+    html = f"""
+    <html>
+        <head>
+            <script type="application/ld+json">
+                {{
+                    "@context": "https://schema.org",
+                    "@type": "JobPosting",
+                    "employmentType": {json.dumps(employment_type)}
+                }}
+            </script>
+        </head>
+    </html>
+    """
+
+    soup = BeautifulSoup(html, "html.parser")
+
+    result, _ = extract_json_ld_job_details(soup)
+
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "work_location, expected",
+    [
+        ("TELECOMMUTE", WorkLocation.REMOTE),
+        ("telecommute", WorkLocation.REMOTE),
+        (None, WorkLocation.UNKNOWN),
+        ("ONSITE", WorkLocation.UNKNOWN),
+        ("HYBRID", WorkLocation.UNKNOWN),
+        ("UNRECOGNIZED", WorkLocation.UNKNOWN),
+    ],
+)
+
+def test_extract_json_ld_work_location(
+    work_location,
+    expected,
+):
+    html = f"""
+    <html>
+        <head>
+            <script type="application/ld+json">
+                {{
+                    "@context": "https://schema.org",
+                    "@type": "JobPosting",
+                    "jobLocationType": {json.dumps(work_location)}
+                }}
+            </script>
+        </head>
+    </html>
+    """
+
+    soup = BeautifulSoup(html, "html.parser")
+
+    _, result = extract_json_ld_job_details(soup)
+
+    assert result == expected

@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.mail.mail_services.parsers.mime_parser import build_parsed_email
 from app.mail.models import EmailProvider, EmploymentType
 from app.mail.schemas import EmailCreate
-from app.mail.mail_services.service import WorkLocation, ExtractJob
+from app.mail.mail_services.service import WorkLocation, ExtractJob, EmploymentType, SalaryPeriod
 from app.jobs.models import JobSource, JobExtractionStatus
 
 from app.mail.normalizer.glassdoor import GlassdoorNormalizer
@@ -80,8 +80,8 @@ def test_build_job_create_from_normalized():
     assert result.company == "WITTENSTEIN"
     assert result.location == "United States"
 
-    assert result.employment_type is None
-    assert result.work_location is None
+    assert result.employment_type == EmploymentType.UNKNOWN
+    assert result.work_location == WorkLocation.UNKNOWN
     assert result.recruiter_name is None
 
     assert result.salary_min == 70000
@@ -191,3 +191,33 @@ def test_build_job_create():
     assert result.description == "Junior Frontend Developer position..."
     assert result.source == JobSource.MAIL
     assert result.fingerprint == fingerprint
+
+
+def test_build_job_create_from_normalized_includes_salary_period():
+    raw_email = load_email_fixture("glassdoor_multiple_jobs.eml")
+
+    parsed = build_parsed_email(
+        raw_email,
+        EmailProvider.ICLOUD,
+    )
+
+    jobs = GlassdoorNormalizer().normalize(parsed)
+    select_job = jobs[0]
+
+    # Override the salary so the test explicitly exercises hourly parsing.
+    select_job.salary = "$60/hr"
+
+    fingerprint = "a" * 64
+    classification = classify_job(select_job)
+
+    result = build_job_create_from_normalized(
+        normalized=select_job,
+        fingerprint=fingerprint,
+        source=JobSource.MAIL,
+        classification=classification,
+    )
+
+    assert result.salary_min == 60
+    assert result.salary_max is None
+    assert result.salary_currency == "USD"
+    assert result.salary_period == SalaryPeriod.HOURLY

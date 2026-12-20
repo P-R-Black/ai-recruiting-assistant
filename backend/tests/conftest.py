@@ -14,6 +14,7 @@ from app.mail.schemas import EmailCreate
 from app.jobs.classifiers.role import JobRoleType, ResumeRecommendation
 
 from app.main import app
+from app.mail.mail_services.service import SalaryPeriod
 
 
 @pytest.fixture
@@ -33,6 +34,7 @@ def job_data() -> JobCreate:
         salary_min=150000,
         salary_max=200000,
         salary_currency="USD",
+        salary_period=SalaryPeriod.HOURLY,
         description="A long enough description for validation purposes.",
         job_url="https://example.com/jobs/1",
         source="mail",

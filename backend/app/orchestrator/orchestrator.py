@@ -27,6 +27,7 @@ from app.mail.providers.outlook import (
     graph_headers,
     search_folder,
 )
+from app.workers.service import JobAnalysisWorker
 
 JOB_BOARD_PARSERS = {
     "glassdoor": GlassdoorNormalizer(),
@@ -45,6 +46,7 @@ def run_imap_ingestion(
         db: Session,
         username: str,
         password: str,
+        worker: JobAnalysisWorker | None = None,
     ) -> None:
 
     # iCloud flow
@@ -83,7 +85,8 @@ def run_imap_ingestion(
                 db=db,
                 email=parsed_email,
                 imap_connection=icloud_connection,
-                imap_uid=imap_uid
+                imap_uid=imap_uid,
+                worker=worker
             )
             
 
@@ -93,6 +96,7 @@ def run_outlook_ingestion(
         db: Session,
         application_id: str,
         client_secret: str,
+        worker: JobAnalysisWorker | None = None,
     ) -> str:
 
     # Outlook flow
@@ -135,6 +139,7 @@ def run_outlook_ingestion(
                 email=parsed_email,
                 outlook_headers=headers,
                 outlook_message_id=message["id"],
+                worker=worker
                 )
                     
     
@@ -147,6 +152,7 @@ def process_email(
     outlook_message_id: str | None = None,
     imap_connection = None,
     imap_uid: bytes | None = None,
+    worker: JobAnalysisWorker | None = None,
     ) -> None:
 
     job_board = identify_job_board(email.sender)
@@ -170,14 +176,10 @@ def process_email(
     if not jobs:
         return
     
-    # created_jobs = persist_normalized_jobs(db, jobs)
-
-    # if not created_jobs:
-    #     return
 
     # If persistence raises an exception, do not delete the source email.
     # An empty result is valid when all jobs already exist.
-    persist_normalized_jobs(db, jobs)
+    persist_normalized_jobs(db, jobs, worker=worker)
 
     delete_email(
         provider=email.provider,
@@ -195,6 +197,7 @@ def run_mail_ingestion(
     outlook_client_secret: str,
     icloud_username: str,
     icloud_password: str,
+    worker: JobAnalysisWorker | None = None,
     ) -> None:
     logger.debug("Mail ingestion started")
     try:
@@ -203,6 +206,7 @@ def run_mail_ingestion(
             db=db,
             application_id=outlook_application_id,
             client_secret=outlook_client_secret,
+            worker=worker
         )
         logger.debug("Outlook ingestion Completed")
     except Exception:
@@ -213,6 +217,7 @@ def run_mail_ingestion(
             db=db,
             username=icloud_username,
             password=icloud_password,
+            worker=worker
         )
         logger.debug("ICloud ingestion Completed")
     except Exception:

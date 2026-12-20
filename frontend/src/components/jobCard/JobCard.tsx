@@ -1,34 +1,17 @@
-import type { JobCardProps, Job } from "../../types"
-import { Link } from "react-router";
+import type { JobCardProps } from "../../types"
+import { formatSalary } from "../../utilities/utilities"
+import { Link, useLocation } from "react-router";
 
 import { JobDeleteButton } from "../jobDeleteButton/JobDeleteButton";
-import { ROLE_COLORS, roleTypes, resumeRecommendations } from "../../constants/constants"
+import { ROLE_COLORS, roleTypes, resumeRecommendations, EMPLOYMENT_TYPES, WORK_LOCATIONS } from "../../constants/constants"
 
 const COMPANY_NAME_TEXT_LENGTH = 22
 const JOB_TITLE_TEXT_LENGTH = 22
 
 export function JobCard({ job, }: JobCardProps) {
 
-
-    const formatCurrency = (currency: string) => {
-        if (!currency) {
-            return "Not listed"
-        }
-
-        if (currency === "USD") {
-            return "$"
-        }
-
-        if (currency === "EUR") {
-            return "€"
-        }
-
-        if (currency === "GBP") {
-            return "£"
-        }
-
-        return currency
-    }
+    const location = useLocation();
+    const detailUrl = `/jobs/${job.id}${location.search}`;
 
     const truncateCompanyName = (text: string) => {
         if (!text) {
@@ -56,86 +39,73 @@ export function JobCard({ job, }: JobCardProps) {
 
     }
 
-    const formatSalary = (job: Job) => {
-        if (
-            job.salary_min === null && job.salary_max === null
-        ) {
-            return "Not listed"
-        }
-
-        const currency = job.salary_currency ?? "";
-        const currency_symbol = formatCurrency(currency)
-
-        if (
-            job.salary_min !== null && job.salary_max !== null
-        ) {
-            return `${currency_symbol}${job.salary_min.toLocaleString()} - ${currency_symbol}${job.salary_max.toLocaleString()}`;
-        }
-
-        if (job.salary_min !== null) {
-            return `${currency_symbol}${job.salary_min.toLocaleString()}`
-        }
-
-        return `${currency_symbol}${job.salary_max?.toLocaleString()}`
-    }
-
 
 
     return (
-        <Link to={`/jobs/${job.id}`} style={{ textDecoration: 'none' }}>
-            <article style={{
-                ...styles.cardBorder, borderLeft: `7px solid ${job.role_type ?
-                    ROLE_COLORS[job.role_type] : "Unknown"}`
-            }}>
-                <header style={styles.cardSectionDivider}>
-                    <p style={styles.companyName}><span>🏢</span> {truncateCompanyName(job.company)}</p>
-                </header>
-                <section>
-                    <h2 style={styles.cardJobTitle}>{truncateJobTitle(job.title)}</h2>
-                </section>
-                <section style={{ ...styles.badgeSpacing }}>
-                    <span style={styles.badge}>{job.employment_type ? job.employment_type : "Unknown"}</span>
-                    <span style={styles.badge}>{job.work_location ? job.work_location : "Unknown"}</span>
-                </section>
-                <div style={styles.cardSectionDivider}></div>
-                <section style={styles.roleResumeBlock}>
-                    <p style={styles.cardParagraphMarginReduction}><strong>Role:</strong>{" "}
-                        {job.role_type ? roleTypes[job.role_type] : "Unknown"}
-                    </p>
-                    <p style={styles.cardParagraphMarginReduction}><strong>Recommended Resume:</strong>{" "}
-                        {job.recommended_resume ?
-                            resumeRecommendations[job.recommended_resume] : "Unknown"}
-                    </p>
-                    <p style={styles.cardParagraphMarginReduction}>
-                        <strong>Relevant:</strong>{" "}
-                        {job.is_relevant ? "Yes" : "No"}
-                    </p>
-                </section>
-                <div style={styles.cardSectionDivider}></div>
-                <footer style={styles.cardFooter}>
-                    <div style={styles.salaryLocationBlock}>
-                        <p style={styles.cardJobSalary}><span>💰</span> {formatSalary(job)}</p>
-                        <p style={styles.cardLocation}><span>📍</span> {job.location ?? "Not Listed"}</p>
-                    </div>
 
-                    <div style={styles.cardButtonContainer}>
-                        <div className="innerCardButtonContainer">
-                            <a style={styles.cardButton}
-                                className="cardButton"
-                                href={job.job_url}
-                                target="_blank"
-                                rel="noopener noreferrer">
-                                View Job
-                            </a>
-                        </div>
-                        <div className="innerCardButtonContainer">
-                            <JobDeleteButton jobId={job.id} />
-                        </div>
-                    </div>
+        <article style={{
+            ...styles.cardBorder, borderLeft: `7px solid ${job.role_type ?
+                ROLE_COLORS[job.role_type] : "Unknown"}`
+        }}>
 
-                </footer>
-            </article>
-        </Link>
+            <header style={styles.cardSectionDivider}>
+                <p style={styles.companyName}><span>🏢</span> {truncateCompanyName(job.company)}</p>
+            </header>
+            <section>
+                <h2 style={styles.cardJobTitle}>
+                    <Link
+                        to={detailUrl}
+                        style={{ textDecoration: 'none' }}
+                    >
+                        {truncateJobTitle(job.title)}
+                    </Link>
+                </h2>
+            </section>
+            <section style={{ ...styles.badgeSpacing }}>
+                <span style={styles.badge}>{job.employment_type ? EMPLOYMENT_TYPES[job.employment_type] : "Unknown"}</span>
+                <span style={styles.badge}>{job.work_location ? WORK_LOCATIONS[job.work_location] : "Unknown"}</span>
+            </section>
+            <div style={styles.cardSectionDivider}></div>
+            <section style={styles.roleResumeBlock}>
+                <p style={styles.cardParagraphMarginReduction}><strong>Role:</strong>{" "}
+                    {job.role_type ? roleTypes[job.role_type] : "Unknown"}
+                </p>
+                <p style={styles.cardParagraphMarginReduction}><strong>Recommended Resume:</strong>{" "}
+                    {job.recommended_resume ?
+                        resumeRecommendations[job.recommended_resume] : "Unknown"}
+                </p>
+                <p style={styles.cardParagraphMarginReduction}>
+                    <strong>Relevant:</strong>{" "}
+                    {job.is_relevant ? "Yes" : "No"}
+                </p>
+            </section>
+            <div style={styles.cardSectionDivider}></div>
+            <footer style={styles.cardFooter}>
+                <div style={styles.salaryLocationBlock}>
+                    <p style={styles.cardJobSalary}><span>💰</span> {formatSalary(job)}</p>
+                    <p style={styles.cardLocation}><span>📍</span> {job.location ?? "Not Listed"}</p>
+                </div>
+
+                <div style={styles.cardButtonContainer}>
+                    <div className="innerCardButtonContainer">
+                        <Link
+                            to={detailUrl}
+                            style={styles.cardButton}
+                            className="cardButton"
+                            // href={`/jobs/${job.id}`}
+                            rel="noopener noreferrer">
+                            Details
+                        </Link>
+
+                    </div>
+                    <div className="innerCardButtonContainer">
+                        <JobDeleteButton jobId={job.id} />
+                    </div>
+                </div>
+
+            </footer>
+        </article>
+
     )
 
 }

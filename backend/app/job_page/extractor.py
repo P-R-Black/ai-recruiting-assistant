@@ -10,6 +10,7 @@ from app.job_page.parsers.glassdoor import GlassdoorJobPageExtractor
 from app.job_page.parsers.linkedin import LinkedInJobPageExtractor
 from app.job_page.parsers.ziprecruiter import ZipRecruiterJobPageExtractor
 from app.job_page.schema import JobDescriptionResponse, JobPageResponse
+from app.mail.models import EmploymentType, WorkLocation
 
 JOB_DESCRIPTION_SELECTORS = [
     '[itemprop="description"]',
@@ -124,6 +125,68 @@ def extract_json_ld_description(soup: BeautifulSoup) -> str | None:
                 return cleaned_description
 
     return None
+
+
+def extract_json_ld_job_details(
+    soup: BeautifulSoup,
+) -> tuple[EmploymentType, WorkLocation]:
+
+    scripts = soup.find_all(
+        "script",
+        attrs={"type": "application/ld+json"},
+    )
+
+    for script in scripts:
+        if not script.string and not script.get_text(strip=True):
+            continue
+
+        try:
+            data = json.loads(script.string or script.get_text())
+        except (json.JSONDecodeError, TypeError):
+            continue
+
+        for posting in find_job_posting(data):
+
+            # Employment type
+            raw_employment_type = posting.get("employmentType")
+
+            if isinstance(raw_employment_type, list):
+                raw_employment_type = (
+                    raw_employment_type[0] if raw_employment_type else None
+                )
+
+            employment_type_map = {
+                "FULL_TIME": EmploymentType.FULL_TIME,
+                "PART_TIME": EmploymentType.PART_TIME,
+                "CONTRACT": EmploymentType.CONTRACT,
+                "TEMPORARY": EmploymentType.TEMPORARY,
+                "INTERN": EmploymentType.INTERN,
+                "INTERNSHIP": EmploymentType.INTERN,
+                "FREELANCE": EmploymentType.FREELANCE,
+            }
+
+            employment_type = (
+                employment_type_map.get(raw_employment_type.strip().upper())
+                if isinstance(raw_employment_type, str)
+                else None
+            ) or EmploymentType.UNKNOWN
+
+            # Work location
+            raw_work_location = posting.get("jobLocationType")
+
+            work_location_map = {
+                "TELECOMMUTE": WorkLocation.REMOTE,
+            }
+
+            work_location = (
+                work_location_map.get(raw_work_location.strip().upper())
+                if isinstance(raw_work_location, str)
+                else None
+            ) or WorkLocation.UNKNOWN
+
+            return employment_type, work_location
+
+    return EmploymentType.UNKNOWN, WorkLocation.UNKNOWN
 
 
 def extract_html_description(soup: BeautifulSoup) -> str | None:

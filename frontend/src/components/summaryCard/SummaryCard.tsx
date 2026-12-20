@@ -1,7 +1,6 @@
 
 export function SummaryCard({ label, value, accent }: { label: string; value: string; accent: string }) {
 
-    console.log('label:', label, 'value:', value, 'accent:', accent)
     return (
         <div style={{ ...styles.summaryCard, borderTop: `3px solid #${accent.replace("#", "")}` }}>
             <span style={{ ...styles.summaryCardValue, color: `#${accent.replace("#", "")}` }}>{value}</span>

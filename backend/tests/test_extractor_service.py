@@ -1,4 +1,5 @@
 import pytest
+from uuid import uuid4
 
 from datetime import datetime, timezone
 
@@ -19,9 +20,11 @@ from app.mail.mail_services.extractors.extractor import (
 
 from app.mail.models import EmailProvider, EmploymentType
 from app.mail.schemas import EmailCreate
-from app.mail.mail_services.service import WorkLocation
+from app.mail.mail_services.service import WorkLocation, SalaryPeriod
+
 from app.mail.mail_services.service import parse_salary
 
+from app.jobs.schemas import JobExtraction, JobResponse, JobStatus
 from tests.conftest import (
     sample_job_email_complete, 
     sample_job_email_multi_emails,
@@ -322,6 +325,196 @@ def test_parse_salary_range_with_m_suffix():
     assert result.salary_max == 2_000_000
 
 
+def test_parse_salary_range_with_k_suffix():
+    result = parse_salary("$50K - $95K / yr")
+
+    assert result.salary_min == 50_000
+    assert result.salary_max == 95_000
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.ANNUAL
+
+
+def test_parse_salary_single_value_with_k_suffix():
+    result = parse_salary("$95K / yr")
+
+    assert result.salary_min == 95_000
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.ANNUAL
+
+
+def test_parse_salary_range_with_m_suffix():
+    result = parse_salary("$1M - $2M")
+
+    assert result.salary_min == 1_000_000
+    assert result.salary_max == 2_000_000
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_parse_hourly_salary_with_hr_suffix():
+    result = parse_salary("$60/hr")
+
+    assert result.salary_min == 60
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.HOURLY
+
+
+def test_parse_hourly_salary_with_hour():
+    result = parse_salary("$80 per hour")
+
+    assert result.salary_min == 80
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.HOURLY
+
+
+def test_parse_hourly_salary_range_with_slash_hour():
+    result = parse_salary("$70-$85/hour")
+
+    assert result.salary_min == 70
+    assert result.salary_max == 85
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.HOURLY
+
+
+def test_parse_hourly_salary_range_with_decimal_values():
+    result = parse_salary("$80.00 - $85.00 per hour")
+
+    assert result.salary_min == 80
+    assert result.salary_max == 85
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.HOURLY
+
+
+def test_parse_hourly_salary_range_with_hr_suffix():
+    result = parse_salary("$65-$70/hr")
+
+    assert result.salary_min == 65
+    assert result.salary_max == 70
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.HOURLY
+
+def test_parse_annual_salary_with_yr_suffix():
+    result = parse_salary("$60,000 / yr")
+
+    assert result.salary_min == 60_000
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.ANNUAL
+
+
+def test_parse_annual_salary_with_annually():
+    result = parse_salary("$60,000 annually")
+
+    assert result.salary_min == 60_000
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.ANNUAL
+
+
+def test_parse_annual_salary_range():
+    result = parse_salary("$60K - $80K per year")
+
+    assert result.salary_min == 60_000
+    assert result.salary_max == 80_000
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.ANNUAL
+
+def test_parse_salary_without_period_returns_unknown():
+    result = parse_salary("$60")
+
+    assert result.salary_min == 60
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_parse_salary_range_without_period_returns_unknown():
+    result = parse_salary("$34 - $49 (Employer set.)")
+
+    assert result.salary_min == 34
+    assert result.salary_max == 49
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_parse_salary_without_currency_or_period_returns_unknown():
+    result = parse_salary("60")
+
+    assert result.salary_min == 60
+    assert result.salary_max is None
+    assert result.currency is None
+    assert result.period == SalaryPeriod.UNKNOWN
+
+def test_parse_salary_none():
+    result = parse_salary(None)
+
+    assert result.salary_min is None
+    assert result.salary_max is None
+    assert result.currency is None
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_parse_salary_empty_string():
+    result = parse_salary("")
+
+    assert result.salary_min is None
+    assert result.salary_max is None
+    assert result.currency is None
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_parse_salary_unrecognized_string():
+    result = parse_salary("Competitive compensation")
+
+    assert result.salary_min is None
+    assert result.salary_max is None
+    assert result.currency is None
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_parse_salary_k_suffix_without_period_returns_unknown():
+    result = parse_salary("$60K")
+
+    assert result.salary_min == 60_000
+    assert result.salary_max is None
+    assert result.currency == "USD"
+    assert result.period == SalaryPeriod.UNKNOWN
+
+
+def test_job_extraction_salary_period_defaults_to_unknown():
+    extraction = JobExtraction()
+
+    assert extraction.salary_period == SalaryPeriod.UNKNOWN
+
+
+def test_job_extraction_salary_period_accepts_explicit_value():
+    extraction = JobExtraction(
+        salary_period=SalaryPeriod.HOURLY,
+    )
+
+    assert extraction.salary_period == SalaryPeriod.HOURLY
+
+
+def test_job_response_includes_salary_period(job_data):
+    job_data.salary_period = SalaryPeriod.HOURLY
+
+    response = JobResponse(
+        id=uuid4(),
+        status=JobStatus.NEW,
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+        **job_data.model_dump(),
+    )
+
+    assert response.salary_period == SalaryPeriod.HOURLY
+
+    serialized = response.model_dump(mode="json")
+    assert serialized["salary_period"] == "hourly"
+
+    
 def test_extract_company_name():
     email = sample_job_email()
 

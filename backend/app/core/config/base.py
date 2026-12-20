@@ -16,5 +16,8 @@ class BaseAppSettings(BaseSettings):
 
     application_id: str | None = None
     client_secret: str | None = None
+
+    openai_api_key: str | None = None
+    openai_model: str | None = None
     
 

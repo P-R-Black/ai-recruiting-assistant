@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from "react-router";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -19,6 +21,7 @@ describe("JobList", () => {
             salary_min: 80,
             salary_max: 110,
             salary_currency: "USD",
+            salary_period: "annual",
             description: "Frontend development role",
             job_url: "https://example.com/job/1",
             source: "mail",
@@ -42,6 +45,7 @@ describe("JobList", () => {
             salary_min: 90,
             salary_max: 130,
             salary_currency: "USD",
+            salary_period: "annual",
             description: "Backend development role",
             job_url: "https://example.com/job/2",
             source: "mail",
@@ -56,9 +60,30 @@ describe("JobList", () => {
         },
     ];
 
-    it("renders a JobCard for each job", () => {
-        render(<JobList jobs={jobs} />);
+    function renderJobList(jobs: Job[]) {
+        const queryClient = new QueryClient({
+            defaultOptions: {
+                queries: {
+                    retry: false,
+                },
+                mutations: {
+                    retry: false,
+                },
+            },
+        });
 
+        return render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter>
+                    <JobList jobs={jobs} />
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+    }
+
+    it("renders a JobCard for each job", () => {
+
+        renderJobList(jobs);
         expect(
             screen.getByText("Frontend Developer")
         ).toBeInTheDocument();

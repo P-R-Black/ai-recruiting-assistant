@@ -1,4 +1,6 @@
+import re
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -66,11 +68,21 @@ class ExtractedValue:
     confidence: float = 1.0
 
 
+
+class SalaryPeriod(str, Enum):
+    HOURLY: str = "hourly"
+    WEEKLY: str = "weekly"
+    ANNUAL: str = "annual"
+    MONTHLY: str = "monthly"
+    UNKNOWN: str = "unknown"
+
+
 @dataclass
 class ParsedSalary:
     salary_min: int | None
     salary_max: int | None
     currency: str | None
+    period: SalaryPeriod = SalaryPeriod.UNKNOWN
 
 
 
@@ -280,6 +292,7 @@ def parse_salary(salary: str | None) -> ParsedSalary:
         salary_min=salary_min,
         salary_max=salary_max,
         currency=currency_map.get(currency_symbol),
+        period=parse_salary_period(salary),
     )
 
 
@@ -298,6 +311,36 @@ def parse_salary_value(
             amount *= 1_000_000
 
     return int(amount)
+
+
+def parse_salary_period(salary: str) -> SalaryPeriod:
+    salary = salary.lower()
+
+    if re.search(
+        r"(?:/\s*(?:hr|hour)\b|\bper\s+hour\b|\bhourly\b)",
+        salary,
+    ):
+        return SalaryPeriod.HOURLY
+
+    if re.search(
+        r"(?:/\s*(?:yr|year)\b|\bper\s+(?:yr|year)\b|\bannually\b|\bannual\b)",
+        salary,
+    ):
+        return SalaryPeriod.ANNUAL
+
+    if re.search(
+        r"(?:/\s*(?:mo|month)\b|\bper\s+month\b|\bmonthly\b)",
+        salary,
+    ):
+        return SalaryPeriod.MONTHLY
+
+    if re.search(
+        r"(?:/\s*(?:wk|week)\b|\bper\s+week\b|\bweekly\b)",
+        salary,
+    ):
+        return SalaryPeriod.WEEKLY
+
+    return SalaryPeriod.UNKNOWN
 
 
 def persist_normalized_email(

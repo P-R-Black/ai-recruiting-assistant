@@ -28,11 +28,8 @@ const styles = {
         flex: "1 1 260px" as const,
         display: "flex" as const,
         alignItems: "center" as const,
-
-        // border: "2px solid yellow",
-
-
     },
+
     inputIcon: {
         position: "relative" as const,
         left: 10,

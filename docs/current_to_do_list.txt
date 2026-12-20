@@ -112,8 +112,4 @@ Make the new functionality safe to operate in production.
 
 
 What Working on Now
-First, audit usable job URLs.
-
-Second, implement safe retries.
-Third, identify and prioritize additional enrichment fields.
-Fourth, implement validation and tests.
+eeded.

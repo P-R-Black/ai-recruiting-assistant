@@ -29,4 +29,5 @@ def test_run_mail_ingestion_continues_if_outlook_fails(mocker, db):
         db=db,
         username="icloud-user",
         password="icloud-password",
+        worker=None
     )

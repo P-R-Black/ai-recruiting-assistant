@@ -31,15 +31,16 @@ export function JobRelevanceFilter({
 
 const styles = {
     select: {
-        padding: "10px 14px",
-        borderRadius: 8,
-        border: "1.5px solid #e2e8f0",
-        fontSize: 14,
         background: "#fff",
-        cursor: "pointer",
-        outline: "none",
-        minWidth: 160,
+        border: "1.5px solid #e2e8f0",
+        borderRadius: 8,
         color: "#000000",
+        cursor: "pointer",
+        fontSize: 14,
+        minWidth: 160,
+        outline: "none",
+        padding: "10px 14px",
+        marginRight: 18,
 
     }
 }

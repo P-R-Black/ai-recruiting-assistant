@@ -374,3 +374,11 @@ docker run --rm --env-file .env -p 8000:8000 ai-recruiting-api
 # Docker Build (Production)
 docker compose --env-file .env.production \
   -f docker-compose.prod.yml up -d --build
+
+
+# Backend Test Example
+uv run pytest -s tests/orchestrator/test_orchestrator.py
+uv run pytest -s tests/orchestrator/test_orchestrator.py::test_orchestrator_inputs
+
+# Frontend Test Example
+npx vitest

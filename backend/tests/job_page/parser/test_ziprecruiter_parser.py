@@ -27,16 +27,35 @@ import app.job_page.parsers.helpers.common as common
 from app.job_page import service as job_page_service
 
 
-zip_one = "https://www.ziprecruiter.com/jobs/v2/eyJsaXN0aW5nX2tleSI6Im80NnVVY0phOEl1OWVIQVA4a1RNLXciLCJtYXRjaF9pZCI6IjAxYTIwNTUzLTAxMTMtNzYxYS04NzYxLWYwOTFjZjA0NDNkZCIsImJpZF90cmFja2luZ19kYXRhIjoiQUFFamhBZ0dicUZFR18yNGYwZmZsaGhMT3VfZFNERk94WmkzTVY4UWMxQW15bVladkl5ajdCSkRwbnAwRkdoMTlibGsyVVNXaTdTcV9GdFIiLCJzb3VyY2VfcGxhY2VtZW50X2lkIjo0MzAyNH0=?tsid=111000153"
-zip_two = "https://www.ziprecruiter.com/jobs/v2/eyJsaXN0aW5nX2tleSI6IjVMY2tGVnNYdFdIaUNyb05jZ3lmdEEiLCJtYXRjaF9pZCI6IjAxYTFhNzg2LTVlODQtNzY2Zi04NjA2LTY2YzAzYjM4YWM0MyIsImJpZF90cmFja2luZ19kYXRhIjoiQUFIcU02Mm04NHVQOURZdlhNV2d3Z0lGS0RKRW1CZUJNb2NmMkF6UDZsUks2ZmhUTWtOYm1rU1VMeWwzUnM2U3FvMDJ3MHZoak1rU18waWMiLCJzb3VyY2VfcGxhY2VtZW50X2lkIjo0MzAyNH0=?tsid=111000153"
-zip_three ="https://www.ziprecruiter.com/jobseeker/home?jk=eyJsaXN0aW5nS2V5IjoiQmJEUUhfS1RhZlBIWkQtcGVYS1FvdyIsIm1hdGNoSWQiOiIwMWExYTdlYy1lZWViLTcxYmYtOWM4OC02ZTI5NzY0NTM3YmYiLCJiaWRUcmFja2luZ0RhdGEiOiJBQUdXTVJGLTJ0Y1l6SEJDeVh2YjJ6ZnFqOHhRVHJpRExPeDk0QjNKcl96RFpTcVBEZEVHd1VmemRaT0l4SVZIcWlkem13UG80c0JvdUl6UVJCVWtldkxBWUxnIiwic291cmNlUGxhY2VtZW50SWQiOjg3NzQ4fQ"
+zip_one = "https://www.ziprecruiter.com/jobs/v2/eyJsaXN0aW5nX2tleSI6InIxbEpoWUdVZ0M5U2ZHVXVENFF2b2ciLCJtYXRjaF9pZCI6IjAxYTIyM2M1LTJkZmMtNzM3Ni04ODQxLTg1ODYxYWE4ODUwMyIsImJpZF90cmFja2luZ19kYXRhIjoiQUFHaUdOZFprUmZMMzdIZ3dnRkV6R1NPY2l5SkVKekxrZnlpUE1vbW1UYk93UHZkN2VfcVZxdGdRMmJlQm1laW5MVjU1cXdleVNReEFpZnIiLCJzb3VyY2VfcGxhY2VtZW50X2lkIjo0MzAyNH0=?tsid=111000153"
+zip_two = "https://www.ziprecruiter.com/jobs/v2/eyJsaXN0aW5nX2tleSI6Iks2ei1wWENQX1I0b2hELUhxUko1VEEiLCJtYXRjaF9pZCI6IjAxYTE0ZjRhLThkYjYtNzQ1OS1hODZhLTRjNjc5MjM0YTdmNyIsImJpZF90cmFja2luZ19kYXRhIjoiQUFGRGp2UXBobzF5SmJjSnl5LWE4NGtQSXZoUVdQMF95WkZkUWRIZVZUWG90N3ZaY1BLcmNtUlNPcGplU2hJWUE4TjhPXzBXYXNNb0RvdkkiLCJzb3VyY2VfcGxhY2VtZW50X2lkIjo0MzAyNH0=?tsid=111000153"
+zip_three ="https://app.workada.com/apply?project_code=R53QG7VY&posting_id=2453110c-6302-479c-a085-6196247139be&utm_source=theworkapp&pcid=6b130d334c659f43d5019bef"
 
 
 # def test_job_service_sample_test():
 
-#     url = "https://www.linkedin.com/jobs/view/4485275539/"
+#     url = zip_two
 
 #     page = retrieve_job_page(url)
+
+#     # soup = BeautifulSoup(page.html, "html.parser")
+
+#     # for script in soup.find_all(
+#     #     "script",
+#     #     type="application/ld+json",
+#     # ):
+#     #     try:
+#     #         data = json.loads(script.string or script.get_text())
+#     #     except json.JSONDecodeError:
+#     #         continue
+
+#     #     postings = data if isinstance(data, list) else [data]
+
+#     #     for posting in postings:
+#     #         if isinstance(posting, dict) and posting.get("@type") == "JobPosting":
+#     #             print("\nJOB POSTING STRUCTURED DATA")
+#     #             print(json.dumps(posting, indent=4))
+
 
 #     print("Status:", page.status_code)
 #     print("Requested URL:", page.requested_url)
@@ -125,59 +144,53 @@ def load_html_fixture():
     ],
 )
 
-# def test_ziprecruiter_extractor_directly(load_html_fixture, fixture_name):
+def test_ziprecruiter_extractor_directly(load_html_fixture, fixture_name):
 
-#     html = load_html_fixture(fixture_name)
+    html = load_html_fixture(fixture_name)
 
-#     page = JobPageResponse(
-#         requested_url="https://www.ziprecruiter.com/job-listing/test-job.htm",
-#         final_url="https://www.ziprecruiter.com/job-listing/test-job.htm",
-#         status_code=200,
-#         html=html,
-#     )
+    page = JobPageResponse(
+        requested_url="https://www.ziprecruiter.com/job-listing/test-job.htm",
+        final_url="https://www.ziprecruiter.com/job-listing/test-job.htm",
+        status_code=200,
+        html=html,
+    )
 
-#     extractor = ZipRecruiterJobPageExtractor()
+    extractor = ZipRecruiterJobPageExtractor()
 
-#     soup = BeautifulSoup(html, "html.parser")
-#     description_html = extractor._dom_description_html(soup)
+    soup = BeautifulSoup(html, "html.parser")
+    description_html = extractor._dom_description_html(soup)
 
-#     print("\nFixture:", fixture_name)
-#     print("Description HTML found:", bool(description_html))
-#     print("Description HTML length:", len(description_html or ""))
+    print("\nFixture:", fixture_name)
+    print("Description HTML found:", bool(description_html))
+    print("Description HTML length:", len(description_html or ""))
 
-#     result = extractor.extract(page)
+    result = extractor.extract(page)
     
-#     print("Extracted description:", bool(result.description))
-#     print("Extraction method:", result.extraction_method)
-#     print("Responsibilities:", result.responsibilities)
-#     print("Required:", result.required_qualifications)
-#     print("Preferred:", result.preferred_qualifications)
+    print("Extracted description:", bool(result.description))
+    print("Extraction method:", result.extraction_method)
+    print("Responsibilities:", result.responsibilities)
+    print("Required:", result.required_qualifications)
+    print("Preferred:", result.preferred_qualifications)
 
 
 
-# def test_ziprecruiter_fixtures(monkeypatch,
-#     load_html_fixture,
-#     fixture_name):
+@pytest.fixture
+def load_html_fixture():
+    def _load(filename: str) -> str:
+        return (FIXTURE_DIR / filename).read_text(encoding="utf-8")
 
-#     html = load_html_fixture(fixture_name)
-    
-#     soup = BeautifulSoup(html, "html.parser")
+    return _load
 
-#     print("TITLE SELECTOR:")
-#     print(soup.select_one('[data-testid="serp-job-details-title"]'))
 
-#     print("\nJOB DESCRIPTION HEADINGS:")
-#     for heading in soup.find_all(["h2", "h3"]):
-#         if "description" in heading.get_text(" ", strip=True).lower():
-#             print("Heading:", heading)
-#             print("Parent:", heading.parent)
-#             print("Next sibling:", heading.find_next_sibling())
-#             print("Next div sibling:", heading.find_next_sibling("div"))
+@pytest.mark.parametrize(
+    "fixture_name",
+    [
+        "optum_job_1.html",
+        "optum_job_2.html",
+        "job_3.html",
+    ],
+)
 
-#     print("\nJSON-LD:")
-#     for script in soup.find_all("script", type="application/ld+json"):
-#         print(script.get_text()[:1000])
-        
 
 def test_process_job_page_with_ziprecruiter_fixtures(
     monkeypatch,

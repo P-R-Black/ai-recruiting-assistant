@@ -4,20 +4,21 @@ from uuid import UUID
 from app.jobs.crud import create_job, delete_job, get_job, list_jobs, update_job, update_job_status
 from app.jobs.models import Job, JobStatus
 from app.jobs.schemas import JobCreate, JobUpdate
+from app.mail.mail_services.service import SalaryPeriod
 
 
 def test_create_job(db, job_data):
   
     created = create_job(db, job_data)
     
-
     assert created.id is not None
     assert created.title == job_data.title
     assert created.company == job_data.company
     assert created.status == JobStatus.NEW
     assert created.created_at is not None
     assert created.updated_at is not None
-
+    assert created.salary_period == SalaryPeriod.HOURLY
+    
     # db.query(job).delete()
     # db.commit()
 

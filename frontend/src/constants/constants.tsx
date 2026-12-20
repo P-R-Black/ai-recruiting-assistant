@@ -54,3 +54,20 @@ export const RESUME_OPTIONS = [
     { value: "unknown", label: "Unknown" },
 
 ]
+
+export const EMPLOYMENT_TYPES: Record<string, string> = {
+    "full_time": "Full Time",
+    "part_time": "Part Time",
+    "contract": "Contract",
+    "temporary": "Temporary",
+    "freelance": "Freelance",
+    "intern": "Internship",
+    "unknown": "Unknown"
+};
+
+export const WORK_LOCATIONS: Record<string, string> = {
+    "remote": "Remote",
+    "hybrid": "Hybrid",
+    "onsite": "Onsite",
+    "unknown": "Unknown"
+};

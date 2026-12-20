@@ -11,6 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.jobs.classifiers.role import JobRoleType, ResumeRecommendation
+from app.mail.mail_services.service import SalaryPeriod
 from app.mail.models import EmploymentType, WorkLocation
 
 if TYPE_CHECKING:
@@ -100,6 +101,15 @@ class Job(Base):
 
     salary_currency: Mapped[str | None] = mapped_column(
         String(10),
+    )
+
+    salary_period: Mapped[SalaryPeriod] = mapped_column(
+        Enum(
+            SalaryPeriod,
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        ),
+        default=SalaryPeriod.UNKNOWN,
+        nullable=False,
     )
 
     description: Mapped[str | None] = mapped_column(

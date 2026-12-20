@@ -4,6 +4,7 @@ from app.jobs.classifiers.role import JobClassification
 from app.jobs.models import JobExtractionStatus
 from app.jobs.schemas import JobCreate, JobSource
 from app.mail.mail_services.service import ExtractJob, parse_salary
+from app.mail.models import EmploymentType, WorkLocation
 from app.mail.normalizer.base import NormalizedJob
 
 
@@ -15,8 +16,11 @@ def build_job_create_from_normalized(
         email_id: UUID | None = None,
         classification: JobClassification,
         description: str | None = None,
+        employment_type: EmploymentType = EmploymentType.UNKNOWN,
+        work_location: WorkLocation = WorkLocation.UNKNOWN,
         extraction_status: JobExtractionStatus = JobExtractionStatus.NOT_ATTEMPTED,
         extraction_method: str | None = None,
+
        
 ) -> JobCreate:
 
@@ -39,12 +43,13 @@ def build_job_create_from_normalized(
             title=normalized.title,
             company=normalized.company,
             location=normalized.location,
-            employment_type=None,
-            work_location=None,
+            employment_type=employment_type,
+            work_location=work_location,
             recruiter_name=None,
             salary_min=salary.salary_min,
             salary_max=salary.salary_max,
             salary_currency=salary.currency,
+            salary_period=salary.period,
             description=description,
             extraction_status=extraction_status,
             extraction_method=extraction_method,
@@ -89,6 +94,7 @@ def build_job_create(
         salary_min=salary.salary_min,
         salary_max=salary.salary_max,
         salary_currency=salary.currency,
+        salary_period=salary.period,
         description=description,
         job_url=extracted.apply_url,
         source=source,

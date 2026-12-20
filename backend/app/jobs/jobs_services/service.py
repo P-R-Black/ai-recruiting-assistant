@@ -5,7 +5,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.job_page.service import process_job_page
-from app.jobs.classifiers.role import classify_job
+from app.jobs.classifiers.role import JobClassification, classify_job
 from app.jobs.crud import create_job
 from app.jobs.jobs_services.deduplication import (
     calculate_job_fingerprint,
@@ -15,8 +15,9 @@ from app.jobs.mappers.job_email import build_job_create, build_job_create_from_n
 from app.jobs.models import Job, JobExtractionStatus, JobSource
 from app.mail.mail_services.extractors.extractor import extract_job_information
 from app.mail.mail_services.service import persist_normalized_email
-from app.mail.models import Email
+from app.mail.models import Email, EmploymentType, WorkLocation
 from app.mail.normalizer.base import NormalizedJob
+from app.workers.service import JobAnalysisWorker
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -28,10 +29,11 @@ logging.basicConfig(
 def persist_normalized_jobs(
     db: Session,
     jobs: list[NormalizedJob],
-
+    worker: JobAnalysisWorker | None = None
     ) -> list[Job]:
 
     
+
     if not jobs: 
         return []
 
@@ -45,7 +47,7 @@ def persist_normalized_jobs(
     created_jobs = []
 
     for normalized in jobs:
-        classification = classify_job(normalized)
+        classification = None  # classify_job(normalized)
 
         fingerprint = calculate_normalized_job_fingerprint(normalized)
 
@@ -56,6 +58,14 @@ def persist_normalized_jobs(
         description = None
         extraction_method = None
         extraction_status = JobExtractionStatus.NOT_ATTEMPTED
+        employment_type = EmploymentType.UNKNOWN
+        work_location = WorkLocation.UNKNOWN
+
+
+        responsibilities = []
+        required_qualifications = []
+        preferred_qualifications = []
+
 
         # build JobCreate using normalized and extracted data
         
@@ -64,15 +74,15 @@ def persist_normalized_jobs(
                 logger.info("Retrieving job page: %s", normalized.job_url)
 
                 page = process_job_page(normalized.job_url)
-
-                logger.info(
-                    "Job page result: description_present=%s, method=%s",
-                    bool(page.description),
-                    page.extraction_method,
-                )
-
+                employment_type = page.employment_type
+                work_location = page.work_location
+            
                 description = page.description
                 extraction_method = page.extraction_method
+
+                responsibilities = page.responsibilities
+                required_qualifications = page.required_qualifications
+                preferred_qualifications = page.preferred_qualifications
 
                 if description:
                     extraction_status = JobExtractionStatus.SUCCEEDED
@@ -92,6 +102,52 @@ def persist_normalized_jobs(
             # finally:
             #     time.sleep(7)
 
+
+        # Attempt AI classification when a worker and description are available.
+        # classification = None
+
+        if worker is not None and description:
+            logger.info("Worker available: %s", worker is not None)
+            logger.info("Description available: %s", bool(description))
+            try:
+                request = worker.build_request(
+                    title=normalized.title,
+                    company=normalized.company,
+                    description=description,
+                    responsibilities=responsibilities,
+                    required_qualifications=required_qualifications,
+                    preferred_qualifications=preferred_qualifications,
+                )
+
+                result = worker.analyze_job(request)
+
+                classification = JobClassification(
+                    is_relevant=result.is_relevant,
+                    role_type=result.role_type,
+                    recommended_resume=result.recommended_resume,
+                )
+                logger.info("AI classification: %s", classification)
+                logger.info(
+                    "AI job analysis completed for %s at %s",
+                    normalized.title,
+                    normalized.company,
+                )
+
+            except Exception:
+                logger.exception(
+                    "AI job analysis failed for %s at %s. "
+                    "Using rule-based classification.",
+                    normalized.title,
+                    normalized.company,
+                )
+
+
+        logger.info("Using rule-based classification: %s", classification is None)
+        # Fall back to the existing rule-based classifier.
+        if classification is None:
+            classification = classify_job(normalized)
+
+            
         # create the job
 
         job_data = build_job_create_from_normalized(
@@ -103,6 +159,8 @@ def persist_normalized_jobs(
             description=description,
             extraction_status=extraction_status,
             extraction_method=extraction_method,
+            employment_type=employment_type,
+            work_location=work_location,
         )
 
 

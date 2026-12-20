@@ -14,6 +14,7 @@ export type Job = {
     salary_min: number | null;
     salary_max: number | null;
     salary_currency: string | null;
+    salary_period: SalaryPeriod | null;
 
     description: string;
     job_url: string;
@@ -31,6 +32,14 @@ export type Job = {
     created_at: string;
     updated_at: string;
 };
+
+export type SalaryPeriod =
+    | "hourly"
+    | "weekly"
+    | "annual"
+    | "monthly"
+    | "unknown";
+
 
 export type JobCardProps = {
     job: Job;

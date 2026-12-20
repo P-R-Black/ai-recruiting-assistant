@@ -26,15 +26,15 @@ import app.job_page.parsers.helpers.common as common
 from app.job_page import service as job_page_service
 
 
-glassdoor_one = "https://www.glassdoor.com/job-listing/frontend-software-engineer-react-typescript-select-source-solutions-JV_KO0,43_KE44,67.htm?jl=1010315069518&utm_source=jobalert&utm_medium=email&utm_content=ja-jobpos10-agejp-1010315069518&utm_campaign=jobAlertAlert&tgt=GD_JOB_VIEW&src=GD_JOB_AD&uido=31A21D4BAD477BFD012C0C83DC3E22A8&ao=1136043&jrtk=5-yul1-0-1k6fetd7eiuf6800-d574a76295de8122&cs=1_ad47ae5f&s=224&t=JA&pos=110&ja=299751390&guid=000001a19e5a8881a3c47d9a793b0fce&jobListingId=1010315069518&ea=1&vt=e&cb=1793667806666&ctt=1793809675337&srs=EMAIL_JOB_ALERT&gdir=1"
-glassdoor_two = "https://www.glassdoor.com/job-listing/frontend-engineer-fieldx-target-JV_IC1162260_KO0,24_KE25,31.htm?jl=1010312106672&utm_source=jobalert&utm_medium=email&utm_content=ja-jobpos2-age1d-1010312106672&utm_campaign=jobAlertAlert&tgt=GD_JOB_VIEW&src=GD_JOB_AD&uido=31A21D4BAD477BFD012C0C83DC3E22A8&ao=1136043&jrtk=5-yul1-0-1k6cie2uui8pn800-44fed7abd100989f&cs=1_678696f2&s=224&t=JA&pos=102&ja=420529732&guid=000001a198fd04098df365a6b66ecc7e&jobListingId=1010312106672&vt=e&cb=1793570835642&ctt=1793809907458&srs=EMAIL_JOB_ALERT&gdir=1"
+glassdoor_one = "https://www.glassdoor.com/job-listing/full-stack-software-engineer-webrtc-live-video-telehealth-for-nih-study-remote-contract-dance4healing-JV_KO0,87_KE88,101.htm?jl=1010340261808&utm_source=jobalert&utm_medium=email&utm_term=jasublinelenvar&utm_content=ja-jobpos3-age3d-1010340261808&utm_campaign=jobAlertAlert&tgt=GD_JOB_VIEW&src=GD_JOB_AD&uido=31A21D4BAD477BFD012C0C83DC3E22A8&ao=1136043&jrtk=5-yul1-0-1k912ejqqj721800-f17d6dd9df968775--k-DdFnTT8PaqgM1Q9Ym_oNnh7KmdwiQe4lZ18O1uxM0im1-_hX2FXEju4jQbIoFuZJIRjhso7EM36IOGsjld9LCdzJrf-SXA_QVJ4EWW9n1BvqTiaqBElZQ9YruB3aYyEAoGf_Li1TTQlbJZ1blbFG8gFFXUU-Tax8w2kBBfAGGCTqFCybJrQJU-6KCK7nLCIhjq0i3qWcv05f9H3yAZ0g%3D%3D&cs=1_87acf7a3&s=224&t=JA&pos=103&ja=382694110&guid=000001a24219ac649b7e8e60dc0869d4&jobListingId=1010340261808&ea=1&vt=e&cb=1796406202471&ctt=1796407492181&srs=EMAIL_JOB_ALERT&gdir=1"
+glassdoor_two = "https://www.glassdoor.com/job-listing/senior-software-engineer-auspor-JV_KO0,24_KE25,31.htm?jl=1010338713153&utm_source=jobalert&utm_medium=email&utm_term=jasublinelenvar&utm_content=ja-jobpos5-age4d-1010338713153&utm_campaign=jobAlertAlert&tgt=GD_JOB_VIEW&src=GD_JOB_AD&uido=31A21D4BAD477BFD012C0C83DC3E22A8&ao=1136043&jrtk=5-yul1-0-1k912ejqqj721800-d4b5a06dc8e1eb51--k-DdFnTT8PaqgM1Q9Ym_oNnh7KmdwiQe4lZ18O1uxM1E964baMIyKNA1QvaXlfG4Fx6T5AKwfBlzYJR2yq98g_-Ir2Ii5d5B_mC_6w6jDCy0YWDluIupP-Er3BZOt8UgwM_MsWu9yBQ8eaPqg7lMIprltdonMFdn49ANSkXVOg1gzUABnn3ZNi01wDN0wafLwMRyqK4qNsokCgD7pIs3yg%3D%3D&cs=1_fcb6eee8&s=224&t=JA&pos=105&ja=382694110&guid=000001a24219ac649b7e8e60dc0869d4&jobListingId=1010338713153&ea=1&vt=e&cb=1796406202471&ctt=1796407533776&srs=EMAIL_JOB_ALERT&gdir=1"
 glassdoor_three = "https://www.glassdoor.com/job-listing/software-engineer-atasc-ai-JV_KO0,17_KE18,26.htm?jl=1010315163879&utm_source=jobalert&utm_medium=email&utm_content=ja-jobpos6-agept-1010315163879&utm_campaign=jobAlertAlert&tgt=GD_JOB_VIEW&src=GD_JOB_AD&uido=31A21D4BAD477BFD012C0C83DC3E22A8&ao=1136043&jrtk=5-yul1-0-1k6g6sjkel52g800-2fc5236ade818f31&cs=1_963ba87e&s=224&t=JA&pos=106&ja=313092446&guid=000001a1a0118a5489b86d69ce89e744&jobListingId=1010315163879&ea=1&vt=e&cb=1793692946256&ctt=1793809804286&srs=EMAIL_JOB_ALERT&gdir=1"
 
 test_url = "https://www.glassdoor.com/partner/jobListing.htm?pos=110&ao=1136043&s=224&guid=000001a1db14209b8ffc454a6304572b&src=GD_JOB_AD&t=JA&vt=e&uido=31A21D4BAD477BFD012C0C83DC3E22A8&ea=1&cs=1_abd4ae84&cb=1794678468848&jobListingId=1010323923396&jrtk=5-yul1-0-1k7dioc1mj726800-a2d7440087450fcb&tgt=GD_JOB_VIEW&utm_medium=email&utm_source=jobalert&utm_campaign=jobAlertAlert&utm_content=ja-jobpos10-age2d-1010323923396&ja=382694110"
 
 # def test_job_service_sample_test():
 
-#     url = "https://www.linkedin.com/jobs/view/4485275539/"
+#     url = glassdoor_two
 
 #     page = retrieve_job_page(url)
 
@@ -57,7 +57,7 @@ test_url = "https://www.glassdoor.com/partner/jobListing.htm?pos=110&ao=1136043&
 #         "authwall",
 #         "uas/login",
 #         "sign in",
-#         "join linkedin",
+#         "join glassdoor",
 #         "job is no longer available",
 #         "<h1",
 #         "<title",

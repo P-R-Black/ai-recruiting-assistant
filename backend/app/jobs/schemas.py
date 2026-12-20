@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, UrlConstraints, mode
 
 from app.jobs.classifiers.role import JobRoleType, ResumeRecommendation
 from app.jobs.models import JobExtractionStatus, JobSource, JobStatus
+from app.mail.mail_services.service import SalaryPeriod
 from app.mail.models import EmploymentType, WorkLocation
 
 Title = Annotated[str, Field(min_length=1, max_length=255)]
@@ -33,6 +34,7 @@ class JobBase(BaseModel):
     salary_min: Salary = None
     salary_max: Salary = None
     salary_currency: Currency = None
+    salary_period: SalaryPeriod = SalaryPeriod.UNKNOWN
 
     description: Description | None = None
     extraction_status: JobExtractionStatus = JobExtractionStatus.NOT_ATTEMPTED
@@ -136,6 +138,7 @@ class JobExtraction(BaseModel):
     salary_min: Salary = None
     salary_max: Salary = None
     salary_currency: Currency = None
+    salary_period: SalaryPeriod = SalaryPeriod.UNKNOWN
     
     description: Description | None = None
     job_url: JobUrl | None = None

@@ -1,4 +1,6 @@
-from app.job_page.extractor import extract_job_description
+from bs4 import BeautifulSoup
+
+from app.job_page.extractor import extract_job_description, extract_json_ld_job_details
 from app.job_page.retriever import retrieve_job_page
 from app.job_page.schema import JobPageProcessingResponse
 
@@ -13,6 +15,8 @@ def process_job_page(url: str) -> JobPageProcessingResponse:
     """
     page = retrieve_job_page(url)
     extracted_description = extract_job_description(html=page.html, url=page.final_url)
+    soup = BeautifulSoup(page.html, "html.parser")
+    employment_type, work_location = extract_json_ld_job_details(soup)
 
     return JobPageProcessingResponse(
         requested_url=page.requested_url,
@@ -27,4 +31,6 @@ def process_job_page(url: str) -> JobPageProcessingResponse:
             extracted_description.preferred_qualifications
         ),
         extraction_method=extracted_description.extraction_method,
+        employment_type=employment_type,
+        work_location=work_location,
     )

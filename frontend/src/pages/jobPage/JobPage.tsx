@@ -5,28 +5,42 @@ import { JobFilter } from "../../components/jobFilter/JobFilter";
 import { JobRelevanceFilter } from "../../components/jobRelevanceFilter/JobRelevanceFilter";
 import { JobResumeFilter } from "../../components/jobResumeFilter/JobResumeFilter";
 import { SummaryPanel } from "../../components/summaryPanel/SummaryPanel";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
+import { useSearchParams } from "react-router";
 
 
 export function JobsPage() {
-    const [search, setSearch] = useState<string>("");
-    const [roleType, setRoleType] = useState<string>("all");
-    const [relevance, setRelevance] = useState<string>("all");
-    const [recommendedResume, setRecommendedResume] = useState<string>("all");
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const search = searchParams.get("search") ?? "";
+    const roleType = searchParams.get("role_type") ?? "all";
+    const relevance = searchParams.get("relevance") ?? "all";
+    const recommendedResume = searchParams.get("recommended_resume") ?? "all";
+
+    function updateFilter(key: string, value: string) {
+        setSearchParams((currentParams) => {
+            const nextParams = new URLSearchParams(currentParams);
+
+            if (value === "all" || value.trim() === "") {
+                nextParams.delete(key);
+            } else {
+                nextParams.set(key, value);
+            }
+
+            return nextParams;
+        });
+    }
 
     const filters = {
-        ...(roleType !== "all" && {
-            role_type: roleType,
-        }),
-
+        ...(roleType !== "all" && { role_type: roleType }),
         ...(relevance !== "all" && {
-            is_relevant: relevance == "relevant",
+            is_relevant: relevance === "relevant",
         }),
-
         ...(recommendedResume !== "all" && {
-            recommended_resume: recommendedResume
-        })
+            recommended_resume: recommendedResume,
+        }),
     };
+
 
 
     const {
@@ -71,10 +85,25 @@ export function JobsPage() {
                     <SummaryPanel jobs={filteredJobs} />
                 </div>
                 <div style={styles.controls}>
-                    <JobSearch value={search} onChange={setSearch} />
-                    <JobFilter value={roleType} onChange={setRoleType} ariaLabel={"Role"} />
-                    <JobRelevanceFilter value={relevance} onChange={setRelevance} ariaLabel={"Relevance"} />
-                    <JobResumeFilter value={recommendedResume} onChange={setRecommendedResume} ariaLabel={"Resume"} />
+                    <JobSearch
+                        value={search}
+                        onChange={(value) => updateFilter("search", value)}
+                    />
+                    <JobFilter
+                        value={roleType}
+                        onChange={(value) => updateFilter("role_type", value)}
+                        ariaLabel={"Role"}
+                    />
+                    <JobRelevanceFilter
+                        value={relevance}
+                        onChange={(value) => updateFilter("relevance", value)}
+                        ariaLabel={"Relevance"}
+                    />
+                    <JobResumeFilter
+                        value={recommendedResume}
+                        onChange={(value) => updateFilter("recommended_resume", value)}
+                        ariaLabel={"Resume"}
+                    />
                 </div>
             </main >
         );
@@ -88,10 +117,25 @@ export function JobsPage() {
                 <SummaryPanel jobs={filteredJobs} />
             </div>
             <div style={styles.controls}>
-                <JobSearch value={search} onChange={setSearch} />
-                <JobFilter value={roleType} onChange={setRoleType} ariaLabel={"Role"} />
-                <JobRelevanceFilter value={relevance} onChange={setRelevance} ariaLabel={"Relevance"} />
-                <JobResumeFilter value={recommendedResume} onChange={setRecommendedResume} ariaLabel={"Resume"} />
+                <JobSearch
+                    value={search}
+                    onChange={(value) => updateFilter("search", value)}
+                />
+                <JobFilter
+                    value={roleType}
+                    onChange={(value) => updateFilter("role_type", value)}
+                    ariaLabel={"Role"}
+                />
+                <JobRelevanceFilter
+                    value={relevance}
+                    onChange={(value) => updateFilter("relevance", value)}
+                    ariaLabel={"Relevance"}
+                />
+                <JobResumeFilter
+                    value={recommendedResume}
+                    onChange={(value) => updateFilter("recommended_resume", value)}
+                    ariaLabel={"Resume"}
+                />
             </div>
             <JobList jobs={filteredJobs} />
         </main>

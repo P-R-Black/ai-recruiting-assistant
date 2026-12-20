@@ -12,9 +12,10 @@ from app.jobs.jobs_services.service import (
 from app.mail.models import Email
 from app.mail.mail_services.parsers.mime_parser import build_parsed_email
 from app.mail.crud import create_email
-from app.mail.models import EmailProvider
+from app.mail.models import EmailProvider, WorkLocation, EmploymentType
 
 from app.job_page.normalizer import normalizer
+from app.mail.mail_services.service import SalaryPeriod
 from tests.conftest import sample_job_email_complete
 
 from app.mail.normalizer.glassdoor import GlassdoorNormalizer
@@ -143,6 +144,8 @@ def test_persist_normalized_jobs_saves_job_description(db, mocker, normalized_gl
             required_qualifications=["Python experience"],
             preferred_qualifications=["Docker experience"],
             extraction_method="dom+text",
+            employment_type=EmploymentType.FULL_TIME,
+            work_location=WorkLocation.REMOTE,
         ),
     )
 
@@ -325,3 +328,241 @@ def test_persist_normalized_jobs_saves_extracted_description(
 
     assert persisted_job.extraction_status == JobExtractionStatus.SUCCEEDED
     assert persisted_job.extraction_method is not None
+
+
+
+def test_persist_normalized_jobs_uses_ai_classification(
+    db,
+    mocker,
+    normalized_glassdoor_jobs,
+):
+    from app.workers.schemas import JobAnalysisResult
+    from app.jobs.classifiers.role import JobRoleType, ResumeRecommendation
+
+    # Arrange: provide an extracted job description.
+    mocker.patch(
+        "app.jobs.jobs_services.service.process_job_page",
+        return_value=JobPageProcessingResponse(
+            requested_url=normalized_glassdoor_jobs[0].job_url,
+            final_url=normalized_glassdoor_jobs[0].job_url,
+            status_code=200,
+            description="Build and maintain backend APIs using Python.",
+            responsibilities=["Build backend APIs"],
+            required_qualifications=["Python", "Django"],
+            preferred_qualifications=["Docker"],
+            extraction_method="dom+text",
+        ),
+    )
+
+    # Arrange: configure the worker's response.
+    ai_result = JobAnalysisResult(
+        is_relevant=True,
+        role_type=JobRoleType.BACKEND,
+        recommended_resume=ResumeRecommendation.BACKEND,
+        matching_qualifications=["Python", "Django"],
+        missing_qualifications=[],
+        relevant_experience=["Backend development"],
+        reasoning="The job requirements align with the backend resume.",
+    )
+
+    worker = mocker.Mock()
+    worker.build_request.return_value = mocker.sentinel.analysis_request
+    worker.analyze_job.return_value = ai_result
+
+    classify_mock = mocker.patch(
+        "app.jobs.jobs_services.service.classify_job",
+    )
+
+    # Act: persist one job using the AI worker.
+    created_jobs = persist_normalized_jobs(
+        db,
+        normalized_glassdoor_jobs[:1],
+        worker=worker,
+    )
+
+    # Assert: the AI worker was used.
+    assert len(created_jobs) == 1
+
+    worker.build_request.assert_called_once()
+    worker.analyze_job.assert_called_once_with(
+        mocker.sentinel.analysis_request,
+    )
+
+    classify_mock.assert_not_called()
+
+    # Assert: extracted information was passed to the request builder.
+    request_kwargs = worker.build_request.call_args.kwargs
+
+    assert request_kwargs["title"] == normalized_glassdoor_jobs[0].title
+    assert request_kwargs["company"] == normalized_glassdoor_jobs[0].company
+    assert request_kwargs["description"] == (
+        "Build and maintain backend APIs using Python."
+    )
+    assert request_kwargs["responsibilities"] == ["Build backend APIs"]
+    assert request_kwargs["required_qualifications"] == ["Python", "Django"]
+    assert request_kwargs["preferred_qualifications"] == ["Docker"]
+
+    # Assert: AI classification was persisted.
+    persisted_job = db.query(Job).one()
+
+    assert persisted_job.is_relevant is True
+    assert persisted_job.role_type == JobRoleType.BACKEND
+    assert persisted_job.recommended_resume == ResumeRecommendation.BACKEND
+
+
+def test_persist_normalized_jobs_falls_back_to_rule_based_classification(
+    db,
+    mocker,
+    normalized_glassdoor_jobs,
+):
+    from app.jobs.classifiers.role import (
+        JobClassification,
+        JobRoleType,
+        ResumeRecommendation,
+    )
+
+    # Arrange: provide an extracted job description.
+    mocker.patch(
+        "app.jobs.jobs_services.service.process_job_page",
+        return_value=JobPageProcessingResponse(
+            requested_url=normalized_glassdoor_jobs[0].job_url,
+            final_url=normalized_glassdoor_jobs[0].job_url,
+            status_code=200,
+            description="Build and maintain backend APIs using Python.",
+            responsibilities=["Build backend APIs"],
+            required_qualifications=["Python", "Django"],
+            preferred_qualifications=["Docker"],
+            extraction_method="dom+text",
+        ),
+    )
+
+    # Arrange: configure the worker to fail during AI analysis.
+    worker = mocker.Mock()
+    worker.build_request.return_value = mocker.sentinel.analysis_request
+    worker.analyze_job.side_effect = RuntimeError("AI provider unavailable")
+
+    # Arrange: configure the rule-based fallback.
+    fallback_classification = JobClassification(
+        is_relevant=True,
+        role_type=JobRoleType.BACKEND,
+        recommended_resume=ResumeRecommendation.BACKEND,
+    )
+
+    classify_mock = mocker.patch(
+        "app.jobs.jobs_services.service.classify_job",
+        return_value=fallback_classification,
+    )
+
+    # Act: persist one job using the AI worker.
+    created_jobs = persist_normalized_jobs(
+        db,
+        normalized_glassdoor_jobs[:1],
+        worker=worker,
+    )
+
+    # Assert: the job was still persisted.
+    assert len(created_jobs) == 1
+
+    # Assert: AI analysis was attempted.
+    worker.build_request.assert_called_once()
+    worker.analyze_job.assert_called_once_with(
+        mocker.sentinel.analysis_request,
+    )
+
+    # Assert: rule-based classification was used.
+    classify_mock.assert_called_once_with(normalized_glassdoor_jobs[0])
+
+    # Assert: fallback classification was persisted.
+    persisted_job = db.query(Job).one()
+
+    assert persisted_job.is_relevant is True
+    assert persisted_job.role_type == JobRoleType.BACKEND
+    assert persisted_job.recommended_resume == ResumeRecommendation.BACKEND
+
+
+def test_persist_normalized_jobs_uses_rule_based_classification_when_description_unavailable(
+    db,
+    mocker,
+    normalized_glassdoor_jobs,
+):
+    from app.jobs.classifiers.role import (
+        JobClassification,
+        JobRoleType,
+        ResumeRecommendation,
+    )
+
+    # Arrange: simulate a successfully retrieved page with no description.
+    mocker.patch(
+        "app.jobs.jobs_services.service.process_job_page",
+        return_value=JobPageProcessingResponse(
+            requested_url=normalized_glassdoor_jobs[0].job_url,
+            final_url=normalized_glassdoor_jobs[0].job_url,
+            status_code=200,
+            description=None,
+            responsibilities=[],
+            required_qualifications=[],
+            preferred_qualifications=[],
+            extraction_method=None,
+        ),
+    )
+
+    # Arrange: configure the worker.
+    worker = mocker.Mock()
+
+    # Arrange: configure the rule-based classification.
+    fallback_classification = JobClassification(
+        is_relevant=True,
+        role_type=JobRoleType.BACKEND,
+        recommended_resume=ResumeRecommendation.BACKEND,
+    )
+
+    classify_mock = mocker.patch(
+        "app.jobs.jobs_services.service.classify_job",
+        return_value=fallback_classification,
+    )
+
+    # Act: persist one job using the AI worker.
+    created_jobs = persist_normalized_jobs(
+        db,
+        normalized_glassdoor_jobs[:1],
+        worker=worker,
+    )
+
+    # Assert: the job was persisted.
+    assert len(created_jobs) == 1
+
+    # Assert: AI analysis was skipped.
+    worker.build_request.assert_not_called()
+    worker.analyze_job.assert_not_called()
+
+    # Assert: rule-based classification was used.
+    classify_mock.assert_called_once_with(normalized_glassdoor_jobs[0])
+
+    # Assert: fallback classification was persisted.
+    persisted_job = db.query(Job).one()
+
+    assert persisted_job.is_relevant is True
+    assert persisted_job.role_type == JobRoleType.BACKEND
+    assert persisted_job.recommended_resume == ResumeRecommendation.BACKEND
+
+    # Assert: extraction status reflects the missing description.
+    assert persisted_job.description is None
+    assert persisted_job.extraction_status == JobExtractionStatus.NO_DESCRIPTION
+
+
+def test_create_job_from_email_with_hourly_salary(db):
+    email_data = sample_job_email_complete()
+
+    email_data.raw_body = email_data.raw_body.replace(
+        "$180,000 - $220,000",
+        "$60/hr",
+    )
+
+    email = create_email(db, email_data)
+
+    job = create_job_from_email(db, email)
+
+    assert job.salary_min == 60
+    assert job.salary_max is None
+    assert job.salary_currency == "USD"
+    assert job.salary_period == SalaryPeriod.HOURLY

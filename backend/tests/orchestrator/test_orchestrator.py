@@ -313,6 +313,7 @@ def test_run_outlook_ingestion_processes_parsed_emails(mocker, db):
         email=parsed_email_1,
         outlook_headers=headers,
         outlook_message_id="message-1",
+        worker=None
     )
 
     process_email_mock.assert_any_call(
@@ -320,6 +321,7 @@ def test_run_outlook_ingestion_processes_parsed_emails(mocker, db):
         email=parsed_email_2,
         outlook_headers=headers,
         outlook_message_id="message-2",
+        worker=None
     )
 
 def test_process_email_uses_linkedin_normalizer(mocker, db):
@@ -644,6 +646,7 @@ def test_process_email_does_not_persist_when_no_jobs(mocker, db):
     persist_mock.assert_not_called()
     delete_mock.assert_not_called()
 
+
 def test_process_email_persists_normalized_jobs(mocker, db):
     email = mocker.Mock()
     email.sender = "noreply@glassdoor.com"
@@ -686,6 +689,7 @@ def test_process_email_persists_normalized_jobs(mocker, db):
     persist_mock.assert_called_once_with(
         db,
         normalized_jobs,
+        worker=None
     )
 
 def test_process_email_deletes_email_after_successful_persistence(
@@ -846,10 +850,12 @@ def test_run_mail_ingestion_runs_both_providers(mocker, db):
         db=db,
         application_id="outlook-app-id",
         client_secret="outlook-secret",
+        worker=None
     )
 
     imap_mock.assert_called_once_with(
         db=db,
         username="icloud-user",
         password="icloud-password",
+        worker=None
     )

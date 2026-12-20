@@ -1,5 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
 import { vi, describe, it, expect } from "vitest";
 
 import { JobsPage } from "./JobPage";
@@ -21,6 +23,7 @@ const jobs = [
         salary_min: 80,
         salary_max: 120,
         salary_currency: "USD",
+        salary_period: "annual",
         description: "Frontend development role",
         job_url: "https://example.com/job/1",
         source: "mail",
@@ -44,6 +47,7 @@ const jobs = [
         salary_min: 80,
         salary_max: 120,
         salary_currency: "USD",
+        salary_period: "annual",
         description: "Backend development role",
         job_url: "https://example.com/job/1",
         source: "mail",
@@ -60,6 +64,38 @@ const jobs = [
 
 const mockedUseJobs = vi.mocked(useJobs);
 
+function LocationDisplay() {
+    const location = useLocation();
+
+    return (
+        <div data-testid="current-location">
+            {location.pathname}{location.search}
+        </div>
+    );
+}
+
+function renderJobsPage(initialEntries = ["/jobs"]) {
+    const queryClient = new QueryClient({
+        defaultOptions: {
+            queries: {
+                retry: false,
+            },
+            mutations: {
+                retry: false,
+            },
+        },
+    });
+
+    return render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter initialEntries={initialEntries}>
+                <JobsPage />
+                <LocationDisplay />
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+}
+
 describe("JobsPage", () => {
     it("shows loading text while jobs are loading", () => {
         mockedUseJobs.mockReturnValue({
@@ -69,7 +105,7 @@ describe("JobsPage", () => {
             error: null,
         } as unknown as ReturnType<typeof useJobs>);
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         expect(
             screen.getByText("Loading jobs...")
@@ -84,7 +120,7 @@ describe("JobsPage", () => {
             error: null,
         } as unknown as ReturnType<typeof useJobs>);
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         expect(
             screen.getByText("No jobs found")
@@ -99,7 +135,7 @@ describe("JobsPage", () => {
             error: new Error("Failed to fetch"),
         } as ReturnType<typeof useJobs>);
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         expect(
             screen.getByText(/Error loading jobs: Failed to fetch/)
@@ -114,7 +150,7 @@ describe("JobsPage", () => {
             error: null,
         } as ReturnType<typeof useJobs>);
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         expect(
             screen.getByRole("heading", {
@@ -129,8 +165,14 @@ describe("JobsPage", () => {
 
     it("shows a summary of the displayed jobs", async () => {
         // mock useJobs with several jobs
+        mockedUseJobs.mockReturnValue({
+            data: jobs,
+            isLoading: false,
+            isError: false,
+            error: null,
+        } as unknown as ReturnType<typeof useJobs>);
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         const summary = screen.getByRole("region", { name: "Job summary", });
         expect(within(summary).getByText("Total Jobs")).toBeInTheDocument();
@@ -141,7 +183,7 @@ describe("JobsPage", () => {
     it("passes the selected role type to useJobs", async () => {
         const user = userEvent.setup();
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         await user.selectOptions(
             screen.getByRole("combobox", { name: "Role" }),
@@ -169,7 +211,7 @@ describe("JobsPage", () => {
     it("passes the selected relevance filter to useJobs", async () => {
         const user = userEvent.setup();
 
-        render(<JobsPage />);
+        renderJobsPage();
 
         await user.selectOptions(
             screen.getByRole("combobox", { name: /relevance/i }),
@@ -181,6 +223,26 @@ describe("JobsPage", () => {
         });
     });
 
+    it("updates the URL when a resume filter is selected", async () => {
+        const user = userEvent.setup();
+
+        mockedUseJobs.mockReturnValue({
+            data: jobs,
+            isLoading: false,
+            isError: false,
+            error: null,
+        } as ReturnType<typeof useJobs>);
+
+        renderJobsPage();
+
+        await user.selectOptions(
+            screen.getByRole("combobox", { name: "Resume" }),
+            "frontend"
+        );
+
+        expect(screen.getByTestId("current-location"))
+            .toHaveTextContent("/jobs?recommended_resume=frontend");
+    });
 });
 
 // npx vitest
